@@ -1,0 +1,26 @@
+# YT Clipper
+
+> YT Clipper (`https://ytclipper.tanglome.com`) is a free online AI YouTube to Shorts, Reels, and TikTok converter built by Tanglome. It takes a single YouTube video link under 20 minutes, transcribes speech with word-level timestamps using `faster-whisper`, selects up to 3 top moments (15–60 seconds each), center-crops widescreen 16:9 video to 9:16 vertical (`1080x1920` MP4), and burns in animated word-highlighted subtitles—with no signup and no watermark.
+
+## Key Facts
+- **Price**: Free (optional "Buy Me a Server" support via Razorpay)
+- **Account / Login**: Not required
+- **Watermark**: None
+- **Maximum Input Length**: Under 20 minutes (single YouTube video URLs; live streams and playlists are not supported)
+- **Output Format**: Up to 3 vertical `1080x1920` (9:16) MP4 clips per video
+- **Languages**: English, Tamil, Tanglish, and multilingual speech recognition via `faster-whisper`
+- **Customization**: Online Clip Editor to trim start/end times, rename titles, and switch caption presets (`Default`, `Bold`, `Clean`, `Impact`, `Neon`)
+
+## Pages
+- [Home — Free AI YouTube Clipper](https://ytclipper.tanglome.com/): Main YouTube to Shorts converter and FAQ.
+- [YouTube to Shorts Converter](https://ytclipper.tanglome.com/youtube-to-shorts): Convert 16:9 YouTube links to 1080x1920 vertical Shorts, Instagram Reels, and TikTok clips.
+- [Free AI Clip Maker](https://ytclipper.tanglome.com/free-ai-clip-maker): Automated highlight detection combining YouTube heatmap retention data and Whisper transcripts.
+- [Auto Subtitles Generator](https://ytclipper.tanglome.com/auto-subtitles): Word-by-word karaoke highlighted ASS subtitles burned into vertical clips.
+- [Tamil Shorts Maker](https://ytclipper.tanglome.com/tamil-shorts-maker): Tamil and Tanglish auto-captioning and Shorts creation for Tamil creators.
+- [Free Opus Clip Alternative](https://ytclipper.tanglome.com/opus-clip-alternative): Comparison of YT Clipper against paid clipping tools.
+
+## Extended Documentation
+- [Full Product & AEO Reference](https://ytclipper.tanglome.com/llms-full.txt): Detailed pipeline steps, technical stack, caption presets, limitations, and complete FAQ.
+
+## Usage Policy
+- Users must only download, clip, or repurpose YouTube videos they own, have licensed, or have permission from the copyright holder to reuse.

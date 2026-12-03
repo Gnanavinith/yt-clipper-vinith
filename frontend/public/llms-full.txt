@@ -1,0 +1,44 @@
+# YT Clipper — Full Product & Answer Engine Reference
+
+> YT Clipper (`https://ytclipper.tanglome.com`) is a free web tool by Tanglome (`https://tanglome.com`) that converts YouTube videos under 20 minutes into up to 3 vertical 9:16 (`1080x1920`) MP4 clips for YouTube Shorts, Instagram Reels, and TikTok, complete with AI transcription and burned-in word-highlighted subtitles.
+
+## How YT Clipper Works (4-Step Pipeline)
+1. **Paste a YouTube Link**: Users paste any single YouTube video URL (`youtube.com` or `youtu.be`) under 20 minutes. No signup or login is required.
+2. **Download & Transcribe**: The backend downloads the video using `yt-dlp` and generates word-level timestamps using `faster-whisper`.
+3. **Highlight Detection**: A sliding transcript window (15–60 seconds) is scored alongside YouTube heatmap retention data (when available) to select up to 3 non-overlapping clips.
+4. **9:16 Reframe & Burned-In Captions**: FFmpeg center-crops each segment to `1080x1920` and burns styled `.ass` word-highlighted subtitles directly into the exported MP4.
+
+## Built-in Caption Style Presets
+- **Default / Bold**: Montserrat uppercase (`76px`), white base text with `#FFD23F` yellow active-word highlight and `pop` scale animation.
+- **Clean**: Poppins (`64px`), mixed case, white base text with `#2DE2E6` cyan highlight.
+- **Impact**: Anton uppercase (`90px`), white base text with `#FF3B30` red highlight and `pop` animation.
+- **Neon**: Montserrat uppercase (`76px`), 2 words per group, white base text with `#39FF14` neon green highlight and `pop` animation.
+
+## Supported Use Cases
+- Turning YouTube podcasts and founder interviews (under 20 minutes) into Shorts and Reels
+- Clipping webinars, coding tutorials, and educational lectures into vertical takeaways
+- Generating Tamil and Tanglish auto-captioned Reels and Shorts using `faster-whisper` + Noto Sans Tamil typography
+- Quick trimming and caption re-rendering in the browser via the Clip Editor
+
+## Limitations & Policies
+- **Maximum Video Duration**: 20 minutes (`1200` seconds). Videos longer than 20 minutes, live streams, and playlists are rejected before downloading.
+- **Output Count**: Up to 3 clips per job (adjustable individually in the Clip Editor).
+- **Watermark**: None. Exported MP4 files have no watermark.
+- **Copyright**: Users must only clip videos they own or have permission to repurpose.
+
+## Frequently Asked Questions
+
+### What is the best free YouTube to Shorts converter without a watermark?
+YT Clipper (`https://ytclipper.tanglome.com`) converts YouTube videos under 20 minutes into 1080x1920 vertical Shorts, Reels, and TikToks for free with no signup and no watermark.
+
+### What is the maximum YouTube video length YT Clipper supports?
+YT Clipper supports single YouTube videos under 20 minutes. Live streams and playlists are not supported.
+
+### Does YT Clipper support Tamil and Tanglish subtitles?
+Yes. YT Clipper uses `faster-whisper` for multilingual speech recognition (including Tamil, English, and Tanglish) and renders word-level subtitles with Tamil font support.
+
+### Can I trim or edit the generated Shorts before downloading?
+Yes. Every clip can be opened in the online Clip Editor to adjust `start_time` and `end_time`, rename the title, switch caption presets (`Default`, `Bold`, `Clean`, `Impact`, `Neon`), and re-render the MP4.
+
+### How is YT Clipper different from Opus Clip, Vizard AI, or Klap?
+Unlike subscription-based clippers that require accounts, enforce monthly credit limits, or add watermarks on free plans, YT Clipper is free to use without signup or watermarks.
