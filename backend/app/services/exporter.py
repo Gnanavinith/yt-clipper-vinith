@@ -24,9 +24,11 @@ def burn_subtitles(video_path: str, ass_path: str, output_path: str, fonts_dir: 
         return s
 
     ass_str = ffmpeg_escape_path(ass_path_obj)
-    fonts_str = ffmpeg_escape_path(resolved_fonts_dir)
-
-    filter_str = f"ass='{ass_str}':fontsdir='{fonts_str}'"
+    if resolved_fonts_dir.is_dir():
+        fonts_str = ffmpeg_escape_path(resolved_fonts_dir)
+        filter_str = f"ass='{ass_str}':fontsdir='{fonts_str}'"
+    else:
+        filter_str = f"ass=filename='{ass_str}'"
 
     cmd = [
         "ffmpeg", "-y",

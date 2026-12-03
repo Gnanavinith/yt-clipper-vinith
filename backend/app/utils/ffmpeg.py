@@ -1,8 +1,5 @@
-import os
-FFMPEG_DIR = r"D:\tools\ffmpeg"
-os.environ["PATH"] = FFMPEG_DIR + os.pathsep + os.environ.get("PATH", "")
-
 import subprocess
+import app.config  # ensures FFMPEG_DIR is applied to PATH
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)

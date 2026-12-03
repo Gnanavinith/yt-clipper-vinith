@@ -1,34 +1,49 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import api from '../api/client'
-import { Loader2, CheckCircle2, AlertCircle, Download, Edit3, Film, ArrowLeft } from 'lucide-react'
+import api, { getClipDownloadUrl, getMediaUrl } from '../api/client'
+import { Loader2, CheckCircle2, AlertCircle, Download, Edit3, Film, ArrowLeft, Server } from 'lucide-react'
+import SeoHead from '../components/SeoHead'
 
-export default function JobPage() {
+export default function JobPage({ onOpenDonate }) {
   const { jobId } = useParams()
   const navigate = useNavigate()
   const [job, setJob] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    let interval = setInterval(async () => {
+    let cancelled = false
+    let intervalId = null
+
+    const fetchStatus = async () => {
       try {
         const res = await api.get(`/jobs/${jobId}`)
+        if (cancelled) return
         setJob(res.data)
+        setError('')
         if (res.data.status === 'completed' || res.data.status === 'failed') {
-          clearInterval(interval)
+          if (intervalId) clearInterval(intervalId)
         }
       } catch (err) {
-        setError('Failed to fetch job status.')
-        clearInterval(interval)
+        if (cancelled) return
+        setError(err.response?.data?.detail || 'Failed to fetch job status.')
+        if (intervalId) clearInterval(intervalId)
       }
-    }, 3000)
+    }
 
-    return () => clearInterval(interval)
+    fetchStatus()
+    intervalId = setInterval(fetchStatus, 2500)
+
+    return () => {
+      cancelled = true
+      if (intervalId) clearInterval(intervalId)
+    }
   }, [jobId])
 
   if (error) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+      <>
+        <SeoHead title={`Job ${jobId} | YT-Clipper`} path={`/job/${jobId}`} noindex />
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
         <AlertCircle className="text-red-500 w-12 h-12 mb-4" />
         <h3 className="text-xl font-bold mb-2">Error Occurred</h3>
         <p className="text-gray-400 mb-6">{error}</p>
@@ -38,36 +53,42 @@ export default function JobPage() {
         >
           <ArrowLeft size={16} /> Back to Home
         </button>
-      </div>
+        </div>
+      </>
     )
   }
 
   if (!job) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-400">
-        <Loader2 className="animate-spin w-8 h-8 text-red-500 mb-3" />
-        Loading job pipeline status...
-      </div>
+      <>
+        <SeoHead title={`Processing Job ${jobId} | YT-Clipper`} path={`/job/${jobId}`} noindex />
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-gray-400">
+          <Loader2 className="animate-spin w-8 h-8 text-red-500 mb-3" />
+          Loading job pipeline status...
+        </div>
+      </>
     )
   }
 
   return (
-    <div className="flex-1 p-6 md:p-10 max-w-6xl mx-auto w-full">
+    <>
+      <SeoHead title={`Job ${jobId} (${job.status}) | YT-Clipper`} path={`/job/${jobId}`} noindex />
+      <div className="flex-1 p-4 sm:p-6 md:p-10 max-w-6xl mx-auto w-full">
       <button
         onClick={() => navigate('/')}
-        className="mb-6 inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition"
+        className="mb-5 sm:mb-6 inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition"
       >
         <ArrowLeft size={16} /> Back to Generator
       </button>
 
       {/* Progress Card */}
-      <div className="bg-gray-900/80 border border-gray-800 rounded-3xl p-8 shadow-2xl backdrop-blur-md mb-12">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <div>
-            <h2 className="text-2xl font-bold mb-1">Processing YouTube Video</h2>
-            <p className="text-sm text-gray-400 truncate max-w-xl">URL: {job.url}</p>
+      <div className="bg-gray-900/80 border border-gray-800 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl backdrop-blur-md mb-8 sm:mb-12">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5 sm:mb-6">
+          <div className="min-w-0 w-full md:w-auto">
+            <h2 className="text-xl sm:text-2xl font-bold mb-1">Processing YouTube Video</h2>
+            <p className="text-xs sm:text-sm text-gray-400 truncate max-w-full md:max-w-xl">URL: {job.url}</p>
           </div>
-          <div className="flex items-center gap-3 px-4 py-2 rounded-full bg-gray-800 border border-gray-700 text-sm font-semibold uppercase tracking-wider">
+          <div className="flex items-center gap-2.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-gray-800 border border-gray-700 text-xs sm:text-sm font-semibold uppercase tracking-wider shrink-0">
             {job.status === 'completed' ? (
               <CheckCircle2 className="text-green-500 w-4 h-4" />
             ) : job.status === 'failed' ? (
@@ -96,7 +117,12 @@ export default function JobPage() {
         </div>
 
         {job.error && (
-          <div className="mt-6 p-4 bg-red-950/80 border border-red-800 text-red-200 rounded-xl">
+          <div className="mt-6 p-4 bg-red-950/80 border border-red-800 text-red-200 rounded-xl text-sm">
+            {job.failed_stage && (
+              <span className="font-semibold uppercase tracking-wide mr-2">
+                [{job.failed_stage}]
+              </span>
+            )}
             {job.error}
           </div>
         )}
@@ -105,17 +131,29 @@ export default function JobPage() {
       {/* Clips Grid */}
       {job.status === 'completed' && (
         <div>
-          <div className="flex items-center gap-3 mb-6">
-            <Film className="text-red-500" size={24} />
-            <h3 className="text-2xl font-bold">Generated Viral Clips ({job.clips.length})</h3>
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <Film className="text-red-500 shrink-0" size={22} />
+              <h3 className="text-xl sm:text-2xl font-bold">Generated Viral Clips ({job.clips.length})</h3>
+            </div>
+            {onOpenDonate && (
+              <button
+                type="button"
+                onClick={onOpenDonate}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-200 transition cursor-pointer"
+              >
+                <Server size={14} className="text-red-400" />
+                Like the clips? Buy Me a Server (Optional)
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {job.clips.map((clip) => (
-              <div key={clip.id} className="bg-gray-900/90 border border-gray-800 rounded-3xl overflow-hidden shadow-xl flex flex-col group hover:border-gray-700 transition">
-                <div className="aspect-[9/16] bg-black relative flex items-center justify-center overflow-hidden">
+              <div key={clip.id} className="bg-gray-900/90 border border-gray-800 rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl flex flex-col group hover:border-gray-700 transition">
+                <div className="aspect-[9/16] max-h-[68vh] sm:max-h-none bg-black relative flex items-center justify-center overflow-hidden">
                   <video
-                    src={clip.video_url || `/storage/clips/${job.id}/clip_${clip.id.split('_').pop()}.mp4`}
+                    src={getMediaUrl(clip.video_url || `/storage/clips/${job.id}/clip_${clip.id.split('_').pop()}.mp4`)}
                     controls
                     className="w-full h-full object-contain"
                   />
@@ -140,7 +178,7 @@ export default function JobPage() {
                       <Edit3 size={16} /> Edit
                     </button>
                     <a
-                      href={`/api/clips/${clip.id}/download`}
+                      href={getClipDownloadUrl(clip.id)}
                       className="flex-1 py-2.5 px-4 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-500 hover:to-pink-500 rounded-xl font-semibold text-sm text-center transition shadow-md shadow-red-600/30 flex items-center justify-center gap-2 cursor-pointer"
                       download
                     >
@@ -153,6 +191,7 @@ export default function JobPage() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   )
 }

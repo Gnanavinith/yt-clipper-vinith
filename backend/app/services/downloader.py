@@ -1,16 +1,16 @@
 import os
-FFMPEG_DIR = r"D:\tools\ffmpeg"
-os.environ["PATH"] = FFMPEG_DIR + os.pathsep + os.environ.get("PATH", "")
-
 import time
 import shutil
-import subprocess
 import yt_dlp
-from pathlib import Path
-from app.config import DOWNLOADS_DIR
+from app.config import DOWNLOADS_DIR, MAX_VIDEO_DURATION
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+class VideoValidationError(ValueError):
+    """Raised when a video violates length or type constraints (e.g. > 20 mins or live)."""
+
 
 class YTDLPLogger:
     def debug(self, msg):
@@ -18,12 +18,16 @@ class YTDLPLogger:
             logger.debug(msg)
         else:
             logger.info(msg)
+
     def info(self, msg):
         logger.info(msg)
+
     def warning(self, msg):
         logger.warning(msg)
+
     def error(self, msg):
         logger.error(msg)
+
 
 def check_ffmpeg():
     ffmpeg_path = shutil.which("ffmpeg")
@@ -32,15 +36,68 @@ def check_ffmpeg():
     else:
         logger.warning("WARNING: ffmpeg not found in PATH! Video cutting and encoding will fail.")
 
+
 check_ffmpeg()
+
+
+def _format_duration(seconds: float) -> str:
+    total = int(round(seconds))
+    mins, secs = divmod(total, 60)
+    hrs, mins = divmod(mins, 60)
+    if hrs > 0:
+        return f"{hrs}h {mins}m {secs}s"
+    return f"{mins}m {secs}s"
+
+
+def validate_video_info(info: dict, max_duration: int = MAX_VIDEO_DURATION):
+    """Validate extracted yt-dlp metadata against live stream, playlist, and duration limits."""
+    if not info:
+        raise RuntimeError("yt-dlp returned no video metadata.")
+
+    if info.get("_type") == "playlist":
+        raise VideoValidationError(
+            "Playlists are not supported. Please paste a single YouTube video link under 20 minutes."
+        )
+
+    if info.get("is_live") or info.get("live_status") == "is_live":
+        raise VideoValidationError(
+            "Live streams are not supported. Only videos under 20 minutes are allowed."
+        )
+
+    duration = info.get("duration")
+    if duration is not None and duration > max_duration:
+        max_mins = max_duration // 60
+        raise VideoValidationError(
+            f"Video is {_format_duration(duration)} long. Only videos under {max_mins} minutes are allowed."
+        )
+
+
+def check_video_duration(url: str, max_duration: int = MAX_VIDEO_DURATION) -> dict:
+    """Fetch metadata without downloading and enforce the maximum video duration."""
+    ydl_opts = {
+        'quiet': True,
+        'skip_download': True,
+        'noplaylist': True,
+        'extract_flat': False,
+        'logger': YTDLPLogger(),
+    }
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+    validate_video_info(info, max_duration=max_duration)
+    return info
+
 
 def download_video(url: str, job_id: str) -> dict:
     job_dir = DOWNLOADS_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
 
+    # Pre-check duration before downloading large files
+    check_video_duration(url, max_duration=MAX_VIDEO_DURATION)
+
     ydl_opts = {
         'format': 'bv*+ba/b',
         'outtmpl': str(job_dir / 'source.%(ext)s'),
+        'noplaylist': True,
         'writesubtitles': False,
         'writeautomaticsub': False,
         'subtitleslangs': [],
@@ -60,6 +117,8 @@ def download_video(url: str, job_id: str) -> dict:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=True)
             break
+        except VideoValidationError:
+            raise
         except Exception as e:
             err_str = str(e)
             logger.warning(f"Download attempt {attempt} failed: {err_str}")
@@ -73,6 +132,8 @@ def download_video(url: str, job_id: str) -> dict:
 
     if info is None:
         raise RuntimeError("yt-dlp returned no info. Check the log for the real error (429, private video, etc.)")
+
+    validate_video_info(info, max_duration=MAX_VIDEO_DURATION)
 
     video_files = list(job_dir.glob('source.*'))
     video_path = None
