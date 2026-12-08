@@ -9,6 +9,10 @@ services:
     envVars:
       - key: WHISPER_MODEL
         value: base
+      - key: WHISPER_BEAM_SIZE
+        value: "1"
+      - key: WHISPER_VAD_FILTER
+        value: "true"
       - key: MAX_CLIP_DURATION
         value: "60"
       - key: MIN_CLIP_DURATION

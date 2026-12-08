@@ -15,6 +15,9 @@ for d in [STORAGE_DIR, DOWNLOADS_DIR, TRANSCRIPTS_DIR, CLIPS_DIR]:
 
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{STORAGE_DIR / 'yt_clipper.db'}")
 WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
+WHISPER_BEAM_SIZE = max(1, int(os.getenv("WHISPER_BEAM_SIZE", "1")))
+WHISPER_VAD_FILTER = os.getenv("WHISPER_VAD_FILTER", "true").strip().lower() in ("1", "true", "yes", "on")
+WHISPER_CPU_THREADS = max(0, int(os.getenv("WHISPER_CPU_THREADS", "0")))
 MAX_CLIP_DURATION = int(os.getenv("MAX_CLIP_DURATION", "60"))
 MIN_CLIP_DURATION = int(os.getenv("MIN_CLIP_DURATION", "15"))
 MAX_VIDEO_DURATION = int(os.getenv("MAX_VIDEO_DURATION", "1200"))
