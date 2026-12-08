@@ -160,12 +160,41 @@ def check_video_duration(url: str, max_duration: int = MAX_VIDEO_DURATION) -> di
     return info
 
 
-def download_video(url: str, job_id: str) -> dict:
+def download_video(url: str, job_id: str, progress_cb=None) -> dict:
     job_dir = DOWNLOADS_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
 
+    if progress_cb:
+        progress_cb(0.0, "Checking video info...")
+
     # Pre-check duration before downloading large files
     check_video_duration(url, max_duration=MAX_VIDEO_DURATION)
+
+    last_emit = {"ts": 0.0, "pct": -1}
+
+    def _progress_hook(d: dict):
+        if not progress_cb:
+            return
+        status = d.get("status")
+        if status == "downloading":
+            downloaded = d.get("downloaded_bytes") or 0
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            now = time.time()
+            if total > 0:
+                frac = min(1.0, max(0.0, downloaded / total))
+                pct = int(frac * 100)
+                if pct >= last_emit["pct"] + 4 or (now - last_emit["ts"]) >= 1.0:
+                    last_emit["ts"] = now
+                    last_emit["pct"] = pct
+                    dl_mb = downloaded / (1024 * 1024)
+                    tot_mb = total / (1024 * 1024)
+                    progress_cb(frac, f"Downloading video: {dl_mb:.1f} / {tot_mb:.1f} MB ({pct}%)")
+            elif (now - last_emit["ts"]) >= 1.2:
+                last_emit["ts"] = now
+                dl_mb = downloaded / (1024 * 1024)
+                progress_cb(0.5, f"Downloading video: {dl_mb:.1f} MB...")
+        elif status == "finished":
+            progress_cb(1.0, "Download finished, preparing audio...")
 
     format_spec = (
         f"bv*[height<={MAX_VIDEO_HEIGHT}][vcodec^=avc1]+ba[abr<=96]/"
@@ -179,6 +208,7 @@ def download_video(url: str, job_id: str) -> dict:
         'writeautomaticsub': False,
         'subtitleslangs': [],
         'ignoreerrors': 'only_download',
+        'progress_hooks': [_progress_hook],
     }
 
     logger.info(f"Downloading video from URL: {url} with opts: format={format_spec}, writesubtitles=False")

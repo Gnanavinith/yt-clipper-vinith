@@ -39,15 +39,20 @@ def init_db():
                 url TEXT NOT NULL,
                 status TEXT DEFAULT 'pending',
                 progress INTEGER DEFAULT 0,
+                status_detail TEXT,
                 failed_stage TEXT,
                 error TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
-        try:
-            cursor.execute("ALTER TABLE jobs ADD COLUMN failed_stage TEXT")
-        except sqlite3.OperationalError:
-            pass
+        for alter_sql in (
+            "ALTER TABLE jobs ADD COLUMN failed_stage TEXT",
+            "ALTER TABLE jobs ADD COLUMN status_detail TEXT",
+        ):
+            try:
+                cursor.execute(alter_sql)
+            except sqlite3.OperationalError:
+                pass
 
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS clips (

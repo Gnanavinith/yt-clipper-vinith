@@ -64,7 +64,7 @@ def create_job(payload: JobCreate):
     job_id = str(uuid.uuid4())[:8]
     with db_session() as conn:
         conn.execute(
-            "INSERT INTO jobs (id, url, status, progress) VALUES (?, ?, 'pending', 0)",
+            "INSERT INTO jobs (id, url, status, progress, status_detail) VALUES (?, ?, 'pending', 0, 'Queued for processing...')",
             (job_id, payload.url),
         )
 
@@ -74,6 +74,7 @@ def create_job(payload: JobCreate):
         "url": payload.url,
         "status": "pending",
         "progress": 0,
+        "status_detail": "Queued for processing...",
         "failed_stage": None,
         "error": None,
         "clips": [],
@@ -109,6 +110,7 @@ def get_job(job_id: str):
         "url": job_row["url"],
         "status": job_row["status"],
         "progress": job_row["progress"],
+        "status_detail": job_row["status_detail"] if "status_detail" in job_row.keys() else None,
         "failed_stage": job_row["failed_stage"],
         "error": job_row["error"],
         "clips": clips,

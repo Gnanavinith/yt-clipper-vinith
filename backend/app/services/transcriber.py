@@ -64,16 +64,30 @@ def _extract_wav_16k(input_path: str) -> str | None:
     return None
 
 
-def transcribe_audio(audio_path: str) -> dict:
+def _fmt_mmss(seconds: float) -> str:
+    total = max(0, int(seconds))
+    mins, secs = divmod(total, 60)
+    return f"{mins}:{secs:02d}"
+
+
+def transcribe_audio(audio_path: str, progress_cb=None) -> dict:
     logger.info(
         f"Starting transcription for {audio_path} "
         f"(model={WHISPER_MODEL}, beam={WHISPER_BEAM_SIZE}, vad={WHISPER_VAD_FILTER})"
     )
     start_time = time.time()
 
+    if progress_cb:
+        progress_cb(0.02, "Preparing audio for AI transcription...")
+
     model = _get_model()
     wav_path = _extract_wav_16k(audio_path)
     target_path = wav_path or audio_path
+
+    if progress_cb:
+        progress_cb(0.08, "Transcribing speech with AI...")
+
+    last_emit = {"ts": 0.0, "pct": -1}
 
     try:
         with _transcribe_lock:
@@ -88,6 +102,7 @@ def transcribe_audio(audio_path: str) -> dict:
             )
             transcript_segments = []
             all_words = []
+            total_dur = float(getattr(info, "duration", 0) or 0)
 
             for segment in segments:
                 seg_data = {
@@ -106,6 +121,18 @@ def transcribe_audio(audio_path: str) -> dict:
                         seg_data["words"].append(word_info)
                         all_words.append(word_info)
                 transcript_segments.append(seg_data)
+
+                if progress_cb and total_dur > 0:
+                    frac = min(1.0, max(0.0, segment.end / total_dur))
+                    pct = int(frac * 100)
+                    now = time.time()
+                    if pct >= last_emit["pct"] + 5 or (now - last_emit["ts"]) >= 1.0:
+                        last_emit["ts"] = now
+                        last_emit["pct"] = pct
+                        progress_cb(
+                            frac,
+                            f"Transcribing speech: {_fmt_mmss(segment.end)} / {_fmt_mmss(total_dur)} ({pct}%)",
+                        )
     finally:
         if wav_path and os.path.exists(wav_path):
             try:
