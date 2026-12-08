@@ -4,7 +4,7 @@ import uuid
 from collections import deque
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
-from app.config import CLIPS_DIR, DOWNLOADS_DIR, STORAGE_DIR
+from app.config import CLIPS_DIR, DOWNLOADS_DIR, STORAGE_DIR, TRANSCRIPTS_DIR
 from app.db.sqlite import db_session
 from app.pipeline import enqueue_job
 from app.schemas import JobCreate
@@ -132,6 +132,12 @@ def delete_job(job_id: str):
     for folder in (DOWNLOADS_DIR / job_id, CLIPS_DIR / job_id):
         if folder.exists():
             shutil.rmtree(folder, ignore_errors=True)
+    transcript_file = TRANSCRIPTS_DIR / f"{job_id}.json"
+    if transcript_file.exists():
+        try:
+            transcript_file.unlink()
+        except OSError:
+            pass
 
     return {"deleted": True, "id": job_id}
 

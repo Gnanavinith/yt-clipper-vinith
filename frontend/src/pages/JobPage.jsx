@@ -16,11 +16,11 @@ import {
 import SeoHead from '../components/SeoHead'
 
 const PIPELINE_STEPS = [
-  { key: 'download', label: 'Download', statuses: ['download'] },
+  { key: 'download', label: 'Audio', statuses: ['download'] },
   { key: 'transcribe', label: 'Transcribe', statuses: ['transcribe'] },
-  { key: 'highlights', label: 'Find Best Parts', statuses: ['audio_energy', 'scenes', 'highlights'] },
-  { key: 'cut', label: 'Cut & 9:16', statuses: ['cut', 'reframe'] },
-  { key: 'subtitles', label: 'Subtitles', statuses: ['subtitles', 'export'] },
+  { key: 'highlights', label: 'Highlights', statuses: ['audio_energy', 'scenes', 'highlights'] },
+  { key: 'section_download', label: 'HD Clips', statuses: ['section_download'] },
+  { key: 'subtitles', label: 'Render 9:16', statuses: ['cut', 'reframe', 'subtitles', 'export'] },
   { key: 'completed', label: 'Ready', statuses: ['completed'] },
 ]
 

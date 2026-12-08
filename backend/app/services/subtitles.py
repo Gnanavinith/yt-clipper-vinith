@@ -106,15 +106,19 @@ def generate_ass_subtitles(words: list, offset_time: float, output_ass_path: str
             style_dict = PRESETS[style_input].copy()
 
     s = style_dict
+    scale = height / 1920.0
     n = max(1, int(s.get("words_per_group", 3)))
     align = 2 if s.get("position", "bottom") == "bottom" else 5      # 2 = bottom centre, 5 = middle
-    margin_v = 260 if s.get("position", "bottom") == "bottom" else 0  # keeps captions above Shorts/Reels buttons
+    raw_margin_v = 260 if s.get("position", "bottom") == "bottom" else 0  # keeps captions above Shorts/Reels buttons
+    margin_v = int(round(raw_margin_v * scale))
+    margin_lr = max(20, int(round(60 * scale)))
     base = _ass_color(s.get("text_color", "#FFFFFF"))
     hi = _ass_color(s.get("highlight_color", "#FFD23F"))
     outline_col = _ass_color(s.get("outline_color", "#000000"))
     font_name = s.get("font", "Montserrat")
-    font_size = s.get("size", 76)
-    outline_val = s.get("outline", 5)
+    font_size = max(16, int(round(s.get("size", 76) * scale)))
+    outline_val = max(1, int(round(s.get("outline", 5) * scale)))
+    shadow_val = max(1, int(round(2 * scale)))
     uppercase_flag = s.get("uppercase", True)
     animation_type = s.get("animation", "pop")
 
@@ -126,7 +130,7 @@ def generate_ass_subtitles(words: list, offset_time: float, output_ass_path: str
         "Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,"
         "Alignment,MarginL,MarginR,MarginV,Encoding",
         f"Style: Default,{font_name},{font_size},{base},{base},{outline_col},&H64000000&,"
-        f"-1,0,0,0,100,100,0,0,1,{outline_val},2,{align},60,60,{margin_v},1",
+        f"-1,0,0,0,100,100,0,0,1,{outline_val},{shadow_val},{align},{margin_lr},{margin_lr},{margin_v},1",
         "", "[Events]",
         "Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text",
     ]
