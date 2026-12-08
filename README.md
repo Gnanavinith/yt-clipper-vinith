@@ -1,6 +1,6 @@
 # YT-Clipper 🎬✂️
 
-YT-Clipper is a local web application that takes a YouTube video link and automatically generates high-engagement vertical highlight clips (Shorts, Reels, TikTok) complete with AI transcription, audio-energy scoring, 9:16 reframing, and burned-in animated subtitles.
+YT-Clipper is a local web application that takes a YouTube video link and automatically generates high-engagement vertical highlight clips (Shorts, Reels, TikTok) complete with AI transcription, audio-energy scoring, 9:16 reframing, and burned-in animated subtitles..
 
 ## Features
 - **YouTube Downloader**: Fetches video, audio, metadata, and heatmap data using `yt-dlp`.
