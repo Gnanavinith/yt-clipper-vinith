@@ -1,8 +1,16 @@
+import base64
 import os
-import time
 import shutil
+import time
 import yt_dlp
-from app.config import DOWNLOADS_DIR, MAX_VIDEO_DURATION
+from app.config import (
+    DOWNLOADS_DIR,
+    MAX_VIDEO_DURATION,
+    STORAGE_DIR,
+    YTDLP_PLAYER_CLIENTS,
+    YOUTUBE_COOKIES_B64,
+    YOUTUBE_COOKIES_FILE,
+)
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -40,6 +48,43 @@ def check_ffmpeg():
 check_ffmpeg()
 
 
+def _resolve_cookiefile() -> str | None:
+    """Return path to optional user-provided YouTube cookies.txt if configured."""
+    if YOUTUBE_COOKIES_FILE and os.path.isfile(YOUTUBE_COOKIES_FILE):
+        return YOUTUBE_COOKIES_FILE
+
+    if YOUTUBE_COOKIES_B64:
+        cookie_path = STORAGE_DIR / "youtube_cookies.txt"
+        if not cookie_path.exists():
+            try:
+                decoded = base64.b64decode(YOUTUBE_COOKIES_B64).decode("utf-8")
+                cookie_path.write_text(decoded, encoding="utf-8")
+            except Exception as exc:
+                logger.warning(f"Failed to decode YOUTUBE_COOKIES_B64: {exc}")
+                return None
+        return str(cookie_path)
+
+    return None
+
+
+def _base_ydl_opts(player_clients: list[str] | None = None) -> dict:
+    opts = {
+        'noplaylist': True,
+        'quiet': True,
+        'socket_timeout': 30,
+        'retries': 3,
+        'logger': YTDLPLogger(),
+    }
+    cookiefile = _resolve_cookiefile()
+    if cookiefile:
+        opts['cookiefile'] = cookiefile
+
+    clients = player_clients if player_clients is not None else YTDLP_PLAYER_CLIENTS
+    if clients:
+        opts['extractor_args'] = {'youtube': {'player_client': clients}}
+    return opts
+
+
 def _format_duration(seconds: float) -> str:
     total = int(round(seconds))
     mins, secs = divmod(total, 60)
@@ -72,17 +117,41 @@ def validate_video_info(info: dict, max_duration: int = MAX_VIDEO_DURATION):
         )
 
 
+def _extract_with_client_fallback(url: str, extra_opts: dict, download: bool) -> dict:
+    """Run yt-dlp extract_info, falling back to alternate player clients if player response fails."""
+    client_attempts: list[list[str] | None] = [None]
+    if not YTDLP_PLAYER_CLIENTS:
+        client_attempts.append(['android_vr', 'tv', 'web'])
+
+    last_err = None
+    for idx, clients in enumerate(client_attempts):
+        opts = {**_base_ydl_opts(clients), **extra_opts}
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                return ydl.extract_info(url, download=download)
+        except VideoValidationError:
+            raise
+        except Exception as exc:
+            last_err = exc
+            err_str = str(exc)
+            is_player_extract_err = "Failed to extract any player response" in err_str
+            if is_player_extract_err and idx + 1 < len(client_attempts):
+                logger.warning(
+                    f"Default YouTube player extraction failed; retrying with fallback clients {client_attempts[idx + 1]}"
+                )
+                continue
+            raise
+
+    raise last_err
+
+
 def check_video_duration(url: str, max_duration: int = MAX_VIDEO_DURATION) -> dict:
     """Fetch metadata without downloading and enforce the maximum video duration."""
-    ydl_opts = {
-        'quiet': True,
-        'skip_download': True,
-        'noplaylist': True,
-        'extract_flat': False,
-        'logger': YTDLPLogger(),
-    }
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(url, download=False)
+    info = _extract_with_client_fallback(
+        url,
+        {'skip_download': True, 'extract_flat': False},
+        download=False,
+    )
     validate_video_info(info, max_duration=max_duration)
     return info
 
@@ -94,16 +163,13 @@ def download_video(url: str, job_id: str) -> dict:
     # Pre-check duration before downloading large files
     check_video_duration(url, max_duration=MAX_VIDEO_DURATION)
 
-    ydl_opts = {
+    download_opts = {
         'format': 'bv*+ba/b',
         'outtmpl': str(job_dir / 'source.%(ext)s'),
-        'noplaylist': True,
         'writesubtitles': False,
         'writeautomaticsub': False,
         'subtitleslangs': [],
         'ignoreerrors': 'only_download',
-        'quiet': True,
-        'logger': YTDLPLogger(),
     }
 
     logger.info(f"Downloading video from URL: {url} with opts: format=best, writesubtitles=False")
@@ -114,24 +180,25 @@ def download_video(url: str, job_id: str) -> dict:
 
     for attempt in range(1, retries + 1):
         try:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(url, download=True)
+            info = _extract_with_client_fallback(url, download_opts, download=True)
             break
         except VideoValidationError:
             raise
         except Exception as e:
             err_str = str(e)
             logger.warning(f"Download attempt {attempt} failed: {err_str}")
-            if any(code in err_str for code in ["429", "500", "502", "503", "504"]) and attempt < retries:
+            is_transient = any(code in err_str for code in ["429", "500", "502", "503", "504", "timed out"])
+            if is_transient and attempt < retries:
                 sleep_time = backoff ** attempt
                 logger.info(f"Transient HTTP error detected. Retrying in {sleep_time} seconds...")
                 time.sleep(sleep_time)
             else:
-                if attempt == retries:
-                    raise
+                raise
 
     if info is None:
-        raise RuntimeError("yt-dlp returned no info. Check the log for the real error (429, private video, etc.)")
+        raise RuntimeError(
+            "yt-dlp could not extract the video. If deploying on Render/cloud, set YOUTUBE_COOKIES_B64 or try another video."
+        )
 
     validate_video_info(info, max_duration=MAX_VIDEO_DURATION)
 

@@ -5,12 +5,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     STORAGE_DIR=/app/storage
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    unzip \
     ffmpeg \
     fontconfig \
     fonts-dejavu-core \
     fonts-liberation \
     fonts-noto-core \
     ca-certificates \
+    && DENO_INSTALL=/usr/local sh -c "curl -fsSL https://deno.land/install.sh | sh" \
+    && deno --version \
     && rm -rf /var/lib/apt/lists/* \
     && fc-cache -f
 
