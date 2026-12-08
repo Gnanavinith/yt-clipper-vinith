@@ -18,6 +18,7 @@ WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
 MAX_CLIP_DURATION = int(os.getenv("MAX_CLIP_DURATION", "60"))
 MIN_CLIP_DURATION = int(os.getenv("MIN_CLIP_DURATION", "15"))
 MAX_VIDEO_DURATION = int(os.getenv("MAX_VIDEO_DURATION", "1200"))
+MAX_VIDEO_HEIGHT = max(144, int(os.getenv("MAX_VIDEO_HEIGHT", "480")))
 MAX_CONCURRENT_JOBS = max(1, int(os.getenv("MAX_CONCURRENT_JOBS", "2")))
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()] or ["*"]
 FFMPEG_DIR = os.getenv("FFMPEG_DIR", r"D:\tools\ffmpeg").strip()

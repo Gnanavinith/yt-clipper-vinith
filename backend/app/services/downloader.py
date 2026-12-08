@@ -6,6 +6,7 @@ import yt_dlp
 from app.config import (
     DOWNLOADS_DIR,
     MAX_VIDEO_DURATION,
+    MAX_VIDEO_HEIGHT,
     STORAGE_DIR,
     YTDLP_PLAYER_CLIENTS,
     YOUTUBE_COOKIES_B64,
@@ -166,8 +167,13 @@ def download_video(url: str, job_id: str) -> dict:
     # Pre-check duration before downloading large files
     check_video_duration(url, max_duration=MAX_VIDEO_DURATION)
 
+    format_spec = (
+        f"bv*[height<={MAX_VIDEO_HEIGHT}][vcodec^=avc1]+ba[abr<=96]/"
+        f"bv*[height<={MAX_VIDEO_HEIGHT}]+ba/"
+        f"b[height<={MAX_VIDEO_HEIGHT}]/b"
+    )
     download_opts = {
-        'format': 'bv*+ba/b',
+        'format': format_spec,
         'outtmpl': str(job_dir / 'source.%(ext)s'),
         'writesubtitles': False,
         'writeautomaticsub': False,
@@ -175,7 +181,7 @@ def download_video(url: str, job_id: str) -> dict:
         'ignoreerrors': 'only_download',
     }
 
-    logger.info(f"Downloading video from URL: {url} with opts: format=best, writesubtitles=False")
+    logger.info(f"Downloading video from URL: {url} with opts: format={format_spec}, writesubtitles=False")
 
     retries = 3
     backoff = 2
