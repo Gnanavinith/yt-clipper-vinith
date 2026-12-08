@@ -118,10 +118,10 @@ def validate_video_info(info: dict, max_duration: int = MAX_VIDEO_DURATION):
 
 
 def _extract_with_client_fallback(url: str, extra_opts: dict, download: bool) -> dict:
-    """Run yt-dlp extract_info, falling back to alternate player clients if player response fails."""
+    """Run yt-dlp extract_info, falling back to alternate player clients if extraction fails."""
     client_attempts: list[list[str] | None] = [None]
     if not YTDLP_PLAYER_CLIENTS:
-        client_attempts.append(['android_vr', 'tv', 'web'])
+        client_attempts.append(['android_vr', 'tv_simply', 'tv', 'web'])
 
     last_err = None
     for idx, clients in enumerate(client_attempts):
@@ -134,10 +134,13 @@ def _extract_with_client_fallback(url: str, extra_opts: dict, download: bool) ->
         except Exception as exc:
             last_err = exc
             err_str = str(exc)
-            is_player_extract_err = "Failed to extract any player response" in err_str
-            if is_player_extract_err and idx + 1 < len(client_attempts):
+            should_fallback = (
+                "Failed to extract any player response" in err_str
+                or "Requested format is not available" in err_str
+            )
+            if should_fallback and idx + 1 < len(client_attempts):
                 logger.warning(
-                    f"Default YouTube player extraction failed; retrying with fallback clients {client_attempts[idx + 1]}"
+                    f"Default YouTube extraction failed; retrying with fallback clients {client_attempts[idx + 1]}"
                 )
                 continue
             raise

@@ -1,5 +1,6 @@
 import shutil
 from contextlib import asynccontextmanager
+import yt_dlp
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -9,6 +10,7 @@ from app.api import clips, donations, jobs
 from app.config import CORS_ORIGINS, MAX_CONCURRENT_JOBS, STORAGE_DIR
 from app.db.sqlite import DB_PATH, db_session, init_db
 from app.pipeline import mark_stale_jobs_failed
+from app.services.downloader import _resolve_cookiefile
 from app.utils.logger import get_logger
 from app.utils.middleware import log_requests_middleware
 
@@ -69,6 +71,7 @@ def health_check():
 
     ffmpeg_ok = bool(shutil.which("ffmpeg"))
     ffprobe_ok = bool(shutil.which("ffprobe"))
+    deno_ok = bool(shutil.which("deno"))
     status = "ok" if (db_ok and ffmpeg_ok and ffprobe_ok) else "degraded"
 
     return {
@@ -76,5 +79,8 @@ def health_check():
         "db": db_ok,
         "ffmpeg": ffmpeg_ok,
         "ffprobe": ffprobe_ok,
+        "deno": deno_ok,
+        "ytdlp_version": getattr(yt_dlp.version, "__version__", "unknown"),
+        "cookies_configured": bool(_resolve_cookiefile()),
         "max_concurrent_jobs": MAX_CONCURRENT_JOBS,
     }
