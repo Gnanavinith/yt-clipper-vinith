@@ -8,6 +8,7 @@ import BuyMeServerModal from './components/BuyMeServerModal'
 const JobPage = lazy(() => import('./pages/JobPage'))
 const ClipEditor = lazy(() => import('./pages/ClipEditor'))
 const SeoLandingPage = lazy(() => import('./pages/SeoLandingPage'))
+const PolicyPage = lazy(() => import('./pages/PolicyPage'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 function ScrollToTop() {
@@ -58,6 +59,10 @@ export default function App() {
             <Route path="/auto-subtitles" element={<SeoLandingPage slug="auto-subtitles" />} />
             <Route path="/tamil-shorts-maker" element={<SeoLandingPage slug="tamil-shorts-maker" />} />
             <Route path="/opus-clip-alternative" element={<SeoLandingPage slug="opus-clip-alternative" />} />
+            <Route path="/privacy-policy" element={<PolicyPage slug="privacy-policy" />} />
+            <Route path="/terms-and-conditions" element={<PolicyPage slug="terms-and-conditions" />} />
+            <Route path="/cancellations-and-refunds" element={<PolicyPage slug="cancellations-and-refunds" />} />
+            <Route path="/shipping-policy" element={<PolicyPage slug="shipping-policy" />} />
             <Route path="/job/:jobId" element={<JobPage onOpenDonate={() => setIsDonateOpen(true)} />} />
             <Route path="/clip/:clipId" element={<ClipEditor />} />
             <Route path="*" element={<NotFound />} />
@@ -115,8 +120,17 @@ export default function App() {
             <Link to="/opus-clip-alternative" className="hover:text-white transition">
               Opus Clip Alternative
             </Link>
-            <Link to="/" className="hover:text-white transition">
-              Home
+            <Link to="/privacy-policy" className="hover:text-white transition">
+              Privacy Policy
+            </Link>
+            <Link to="/terms-and-conditions" className="hover:text-white transition">
+              Terms &amp; Conditions
+            </Link>
+            <Link to="/cancellations-and-refunds" className="hover:text-white transition">
+              Cancellations &amp; Refunds
+            </Link>
+            <Link to="/shipping-policy" className="hover:text-white transition">
+              Shipping Policy
             </Link>
           </nav>
         </div>
